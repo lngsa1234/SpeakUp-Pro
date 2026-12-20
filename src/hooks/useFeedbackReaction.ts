@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../services/supabase';
+import { db } from '../services/db';
 import { useAuth } from '../contexts/AuthContext';
 
 export const useFeedbackReaction = (dayNumber: number, section: string) => {
@@ -11,7 +11,7 @@ export const useFeedbackReaction = (dayNumber: number, section: string) => {
     if (!user) return;
     setReaction(null);
 
-    supabase
+    db
       .from('feedback')
       .select('id, message')
       .eq('user_id', user.id)
@@ -33,7 +33,7 @@ export const useFeedbackReaction = (dayNumber: number, section: string) => {
     if (!user) return;
 
     // Delete previous reaction for this section/day
-    await supabase
+    await db
       .from('feedback')
       .delete()
       .eq('user_id', user.id)
@@ -42,7 +42,7 @@ export const useFeedbackReaction = (dayNumber: number, section: string) => {
 
     // Insert new reaction if not toggling off
     if (next) {
-      await supabase.from('feedback').insert({
+      await db.from('feedback').insert({
         user_id: user.id,
         type: 'ai_feedback',
         message: `[Day ${dayNumber}] ${next === 'up' ? '\u{1F44D}' : '\u{1F44E}'} on ${section}`,

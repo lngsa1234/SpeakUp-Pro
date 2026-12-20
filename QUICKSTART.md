@@ -18,8 +18,8 @@
 
 **Frontend (.env):**
 ```bash
-VITE_SUPABASE_URL=your_project_url_here
-VITE_SUPABASE_ANON_KEY=your_anon_key_here
+VITE_NEON_AUTH_URL=your_neon_auth_url_here
+VITE_NEON_DATA_API_URL=your_neon_data_api_url_here
 VITE_API_URL=http://localhost:3001
 ```
 

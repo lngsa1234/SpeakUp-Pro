@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../services/supabase';
+import { db } from '../services/db';
 
 const ADMIN_EMAIL = 'lngsa.wang@gmail.com';
 
@@ -49,7 +49,7 @@ export const AdminFeedbackPage: React.FC = () => {
   const loadFeedback = async () => {
     try {
       // Try with join first
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('feedback')
         .select('id, user_id, type, message, created_at, users(full_name, email)')
         .order('created_at', { ascending: false });
@@ -57,7 +57,7 @@ export const AdminFeedbackPage: React.FC = () => {
       if (error) {
         console.warn('Join query failed, falling back to separate queries:', error);
         // Fallback: query feedback without join, then fetch users separately
-        const { data: feedbackData, error: fbError } = await supabase
+        const { data: feedbackData, error: fbError } = await db
           .from('feedback')
           .select('id, user_id, type, message, created_at')
           .order('created_at', { ascending: false });
@@ -66,7 +66,7 @@ export const AdminFeedbackPage: React.FC = () => {
 
         // Get unique user IDs and fetch their info
         const userIds = [...new Set((feedbackData || []).map(f => f.user_id))];
-        const { data: usersData } = await supabase
+        const { data: usersData } = await db
           .from('users')
           .select('id, full_name, email')
           .in('id', userIds);

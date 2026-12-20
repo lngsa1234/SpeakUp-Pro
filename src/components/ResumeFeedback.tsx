@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
-import { supabase } from '../services/supabase';
+import { db } from '../services/db';
 import type { ResumeEvaluation } from '../types';
 import './ResumeFeedback.css';
 
@@ -32,7 +32,7 @@ export const ResumeFeedback: React.FC<ResumeFeedbackProps> = ({
       }
 
       try {
-        const { data } = await supabase
+        const { data } = await db
           .from('resume_evaluations')
           .select('*')
           .eq('user_id', userId)
@@ -85,7 +85,7 @@ export const ResumeFeedback: React.FC<ResumeFeedbackProps> = ({
       // Save evaluation to database
       if (userId) {
         try {
-          await supabase
+          await db
             .from('resume_evaluations')
             .upsert({
               user_id: userId,

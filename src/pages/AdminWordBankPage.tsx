@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../services/supabase';
+import { db } from '../services/db';
 
 const ADMIN_EMAIL = 'lngsa.wang@gmail.com';
 
@@ -49,18 +49,18 @@ export const AdminWordBankPage: React.FC = () => {
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
       const [countResult, weekResult, monthResult, dataResult] = await Promise.all([
-        supabase
+        db
           .from('admin_word_bank')
           .select('*', { count: 'exact', head: true }),
-        supabase
+        db
           .from('admin_word_bank')
           .select('*', { count: 'exact', head: true })
           .gte('created_at', weekStart.toISOString()),
-        supabase
+        db
           .from('admin_word_bank')
           .select('*', { count: 'exact', head: true })
           .gte('created_at', monthStart.toISOString()),
-        supabase
+        db
           .from('admin_word_bank')
           .select('id, word, input_count, last_input_at, created_at')
           .order('created_at', { ascending: false })
@@ -91,21 +91,21 @@ export const AdminWordBankPage: React.FC = () => {
 
     setAdding(true);
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from('admin_word_bank')
         .insert({ word: trimmed });
 
       if (error) {
         if (error.code === '23505') {
           // Word already exists — increment count
-          const { data: existing } = await supabase
+          const { data: existing } = await db
             .from('admin_word_bank')
             .select('id, input_count')
             .eq('word', trimmed)
             .single();
 
           if (existing) {
-            const { error: updateError } = await supabase
+            const { error: updateError } = await db
               .from('admin_word_bank')
               .update({
                 input_count: existing.input_count + 1,
@@ -133,7 +133,7 @@ export const AdminWordBankPage: React.FC = () => {
 
   const handleDeleteWord = async (id: string) => {
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from('admin_word_bank')
         .delete()
         .eq('id', id);

@@ -46,15 +46,15 @@ npm install
 cd ..
 ```
 
-### 2. Set Up Supabase
+### 2. Set Up Neon
 
-1. Go to [supabase.com](https://supabase.com) and create a new project
-2. Wait for the project to be ready
-3. Go to Project Settings > API to get your:
-   - `Project URL` (VITE_SUPABASE_URL)
-   - `anon/public key` (VITE_SUPABASE_ANON_KEY)
-4. Go to SQL Editor and run the entire `supabase-schema.sql` file
-5. Verify tables are created under Database > Tables
+1. Create a project at [neon.com](https://neon.com)
+2. Enable **Data API** with **Neon Auth** (Managed Better Auth) and turn on email/password sign-in
+3. Run `neon/schema.sql` in the Neon SQL Editor
+4. Copy these URLs:
+   - Auth URL from Neon Console > Auth (VITE_NEON_AUTH_URL)
+   - Data API URL from Neon Console > Data API (VITE_NEON_DATA_API_URL)
+5. Add your app's domain (and localhost for dev) to Auth > trusted domains
 
 ### 3. Configure Environment Variables
 
@@ -65,8 +65,8 @@ cp .env.example .env
 
 Edit `.env` and add your Supabase credentials:
 ```
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key
+VITE_NEON_AUTH_URL=https://ep-xxx.neonauth.<region>.aws.neon.tech/neondb/auth
+VITE_NEON_DATA_API_URL=https://ep-xxx.apirest.<region>.aws.neon.tech/neondb/rest/v1
 VITE_API_URL=http://localhost:3001
 ```
 

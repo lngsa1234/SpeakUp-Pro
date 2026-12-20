@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../services/supabase';
+import { db } from '../services/db';
 import { weekInfo, getDaysForWeek, calculateProgress } from '../data/learningPlan';
 
 export const DashboardPage: React.FC = () => {
@@ -40,7 +40,7 @@ export const DashboardPage: React.FC = () => {
     }
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('learning_progress')
         .select('day_number')
         .eq('user_id', user.id)
@@ -67,7 +67,7 @@ export const DashboardPage: React.FC = () => {
 
     // If more than 1 day has passed since last session, streak is broken
     if (diffDays > 1) {
-      await supabase
+      await db
         .from('users')
         .update({ current_streak: 0 })
         .eq('id', user.id);
@@ -106,7 +106,7 @@ export const DashboardPage: React.FC = () => {
 
     setFeedbackSubmitting(true);
     try {
-      const { error } = await supabase.from('feedback').insert({
+      const { error } = await db.from('feedback').insert({
         user_id: user?.id,
         type: feedbackType,
         message: feedbackText.trim(),

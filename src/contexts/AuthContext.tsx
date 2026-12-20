@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import type { User as SupabaseUser, Session } from '@supabase/supabase-js';
-import { supabase } from '../services/supabase';
+import { db } from '../services/db';
+import type { AuthUser as SupabaseUser, AuthSession as Session } from '../services/db';
 import type { User } from '../types';
 
 interface AuthContextType {
@@ -41,13 +41,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Detect recovery flow from URL before any async auth resolves
     const params = new URLSearchParams(window.location.search);
     const hash = window.location.hash;
+    // Neon Auth redirects to /auth?recovery=true&token=... after the reset link is clicked
     return params.has('recovery') || hash.includes('type=recovery');
   });
   const [isEmailConfirmation, setIsEmailConfirmation] = useState(() => {
-    const hash = window.location.hash;
-    return hash.includes('type=signup') || hash.includes('type=email');
+    // Neon Auth verifies the email server-side, then redirects to /auth?verified=true
+    const params = new URLSearchParams(window.location.search);
+    return params.has('verified') && !params.has('error');
   });
   const [linkError, setLinkError] = useState<string | null>(() => {
+    const search = new URLSearchParams(window.location.search);
+    const searchError = search.get('error');
+    if (searchError) {
+      return searchError === 'INVALID_TOKEN' || searchError === 'invalid_token' || searchError === 'TOKEN_EXPIRED'
+        ? 'Email link is invalid or has expired'
+        : searchError.replace(/_/g, ' ');
+    }
     const hash = window.location.hash;
     if (hash.includes('error_code=otp_expired') || hash.includes('error=unauthorized')) {
       const params = new URLSearchParams(hash.replace('#', ''));
@@ -64,7 +73,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const fetchOrCreateProfile = async (authUser: SupabaseUser): Promise<User | null> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('users')
         .select('*')
         .eq('id', authUser.id)
@@ -80,12 +89,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // No profile yet — create one (happens on first sign-in after email confirmation)
       console.log('AuthContext: No profile found, creating one for', authUser.id);
-      const { data: newProfile, error: createError } = await supabase
+      const { data: newProfile, error: createError } = await db
         .from('users')
         .insert({
           id: authUser.id,
           email: authUser.email!,
-          full_name: authUser.user_metadata?.full_name || authUser.email!.split('@')[0],
+          full_name:
+            authUser.user_metadata?.full_name ||
+            authUser.user_metadata?.displayName ||
+            authUser.user_metadata?.name ||
+            authUser.email!.split('@')[0],
           current_streak: 0,
           longest_streak: 0,
           total_sessions: 0,
@@ -123,7 +136,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     console.log('AuthContext: Initializing...');
 
     // 1️⃣ Initialize session once (NO profile fetch here - prevents race condition)
-    supabase.auth.getSession().then(({ data, error }) => {
+    db.auth.getSession().then(({ data, error }) => {
       if (!isMountedRef.current) return;
 
       console.log('AuthContext: getSession completed', {
@@ -158,7 +171,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // 2️⃣ Single source of truth: auth state changes handle profile fetching
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    } = db.auth.onAuthStateChange(async (_event, session) => {
       if (!isMountedRef.current) return;
 
       authStateReceived = true;
@@ -203,13 +216,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signUp = async (email: string, password: string, fullName?: string) => {
     console.log('AuthContext: Starting sign up...');
 
-    const { data, error } = await supabase.auth.signUp({
+    const { data, error } = await db.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth`,
+        emailRedirectTo: `${window.location.origin}/auth?verified=true`,
         data: {
-          full_name: fullName || email.split('@')[0],
+          displayName: fullName || email.split('@')[0],
         },
       },
     });
@@ -230,7 +243,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isEmailConfirmationRef.current = false;
     setIsEmailConfirmation(false);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await db.auth.signInWithPassword({ email, password });
 
     console.log('AuthContext: Sign in response received', { hasError: !!error });
     if (error) {
@@ -241,28 +254,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
+    const { error } = await db.auth.signOut();
     if (error) throw error;
   };
 
+  // Only used by the password-recovery screen. Neon Auth (Better Auth) resets the
+  // password with the one-time token from the reset link instead of updateUser().
   const changePassword = async (newPassword: string) => {
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) throw error;
+    const token = new URLSearchParams(window.location.search).get('token');
+    if (!token) {
+      throw new Error('Password reset link is invalid or has expired. Please request a new one.');
+    }
+    const { error } = await db.auth.getBetterAuthInstance().resetPassword({ newPassword, token });
+    if (error) throw new Error(error.message || 'Failed to reset password');
+    // Drop the used token from the URL
+    window.history.replaceState(null, '', window.location.pathname);
   };
 
   const resetPassword = async (email: string) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const { error } = await db.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/auth?recovery=true`,
     });
     if (error) throw error;
   };
 
   const resendConfirmation = async (email: string) => {
-    const { error } = await supabase.auth.resend({
+    const { error } = await db.auth.resend({
       type: 'signup',
       email,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth`,
+        emailRedirectTo: `${window.location.origin}/auth?verified=true`,
       },
     });
     if (error) throw error;
@@ -271,7 +292,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const clearLinkError = () => {
     setLinkError(null);
     // Clean the error params from the URL
-    if (window.location.hash.includes('error')) {
+    if (window.location.hash.includes('error') || window.location.search.includes('error')) {
       window.history.replaceState(null, '', window.location.pathname);
     }
   };

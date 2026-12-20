@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../services/supabase';
+import { db } from '../services/db';
 import { weekInfo, getDaysForWeek, getDay } from '../data/learningPlan';
 
 export const LearningPlanPage: React.FC = () => {
@@ -24,7 +24,7 @@ export const LearningPlanPage: React.FC = () => {
     }
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('learning_progress')
         .select('day_number')
         .eq('user_id', user.id)
