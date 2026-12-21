@@ -14,14 +14,12 @@ if (!authUrl || !dataApiUrl) {
   throw new Error('Missing Neon environment variables. Please check your .env file.');
 }
 
+// Single-user app with no sign-in: requests use Neon Auth's anonymous token,
+// which maps to the `anonymous` database role.
 export const db = createClient({
-  auth: { url: authUrl },
+  auth: { url: authUrl, allowAnonymous: true },
   dataApi: { url: dataApiUrl },
 });
-
-type SessionResult = Awaited<ReturnType<typeof db.auth.getSession>>;
-export type AuthSession = NonNullable<SessionResult['data']['session']>;
-export type AuthUser = AuthSession['user'];
 
 export interface Database {
   public: {

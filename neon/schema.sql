@@ -150,3 +150,14 @@ CREATE POLICY "select_own_created_groups" ON public.connection_groups FOR SELECT
 CREATE POLICY "update_own_groups" ON public.connection_groups FOR UPDATE TO authenticated USING (creator_id = auth.uid()) WITH CHECK (creator_id = auth.uid());
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
 GRANT EXECUTE ON FUNCTION public.current_user_email(), public.is_group_creator(uuid), public.is_group_member_or_invited(uuid) TO authenticated;
+
+-- Single-user mode (no sign-in): the app calls the Data API with Neon Auth's
+-- anonymous token, so the anonymous role gets full access to every table.
+-- WARNING: anyone with the app URL can read and change this data.
+GRANT USAGE ON SCHEMA public TO anonymous;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO anonymous;
+DO $do$ DECLARE t text; BEGIN
+  FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+    EXECUTE format('CREATE POLICY single_user_anonymous_all ON public.%I FOR ALL TO anonymous USING (true) WITH CHECK (true)', t);
+  END LOOP;
+END $do$;

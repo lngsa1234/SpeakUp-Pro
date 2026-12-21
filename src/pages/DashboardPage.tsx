@@ -5,7 +5,7 @@ import { db } from '../services/db';
 import { weekInfo, getDaysForWeek, calculateProgress } from '../data/learningPlan';
 
 export const DashboardPage: React.FC = () => {
-  const { user, signOut, refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [completedDays, setCompletedDays] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,15 +84,6 @@ export const DashboardPage: React.FC = () => {
 
   const progress = calculateProgress(completedDays);
   const nextDay = getNextDay();
-
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-      navigate('/');
-    } catch (err) {
-      console.error('Error signing out:', err);
-    }
-  };
 
   const handleFeedbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -199,9 +190,6 @@ export const DashboardPage: React.FC = () => {
               </div>
             )}
           </div>
-          <button onClick={handleSignOut} className="btn-secondary">
-            Sign Out
-          </button>
         </div>
       </div>
 
