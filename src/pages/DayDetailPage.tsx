@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../services/supabase';
+import { db } from '../services/db';
 import { getDay } from '../data/learningPlan';
 import type { LearningDay } from '../data/learningPlan';
 import { WritingPractice } from '../components/WritingPractice';
@@ -99,7 +99,7 @@ export const DayDetailPage: React.FC = () => {
     try {
       // Load progress - use maybeSingle and handle errors gracefully
       try {
-        const { data } = await supabase
+        const { data } = await db
           .from('learning_progress')
           .select('*')
           .eq('user_id', user.id)
@@ -117,7 +117,7 @@ export const DayDetailPage: React.FC = () => {
 
       // Load writing evaluation
       try {
-        const { data: writingData } = await supabase
+        const { data: writingData } = await db
           .from('writing_evaluations')
           .select('*')
           .eq('user_id', user.id)
@@ -141,7 +141,7 @@ export const DayDetailPage: React.FC = () => {
 
       // Load speaking evaluation
       try {
-        const { data: speakingData } = await supabase
+        const { data: speakingData } = await db
           .from('speaking_evaluations')
           .select('*')
           .eq('user_id', user.id)
@@ -161,7 +161,7 @@ export const DayDetailPage: React.FC = () => {
         }
 
         // Load difficult words from past speaking evaluations
-        const { data: speakingEvaluations } = await supabase
+        const { data: speakingEvaluations } = await db
           .from('speaking_evaluations')
           .select('evaluation')
           .eq('user_id', user.id)
@@ -180,7 +180,7 @@ export const DayDetailPage: React.FC = () => {
 
       // Load drill progress
       try {
-        const { data: drillData } = await supabase
+        const { data: drillData } = await db
           .from('pronunciation_drills')
           .select('*')
           .eq('user_id', user.id)
@@ -198,7 +198,7 @@ export const DayDetailPage: React.FC = () => {
 
       // Load phoneme exercise progress
       try {
-        const { data: phonemeData } = await supabase
+        const { data: phonemeData } = await db
           .from('phoneme_exercises')
           .select('*')
           .eq('user_id', user.id)
@@ -216,7 +216,7 @@ export const DayDetailPage: React.FC = () => {
 
       // Load writing fluency drill progress
       try {
-        const { data: fluencyData } = await supabase
+        const { data: fluencyData } = await db
           .from('writing_fluency_drills')
           .select('*')
           .eq('user_id', user.id)
@@ -241,7 +241,7 @@ export const DayDetailPage: React.FC = () => {
 
       // Load reasoning drill progress
       try {
-        const { data: reasoningData } = await supabase
+        const { data: reasoningData } = await db
           .from('reasoning_drills')
           .select('*')
           .eq('user_id', user.id)
@@ -278,7 +278,7 @@ export const DayDetailPage: React.FC = () => {
     // Auto-save when toggling activities
     if (user && day) {
       try {
-        await supabase
+        await db
           .from('learning_progress')
           .upsert({
             user_id: user.id,
@@ -308,7 +308,7 @@ export const DayDetailPage: React.FC = () => {
         times_reviewed: 0,
       }));
 
-      await supabase
+      await db
         .from('vocabulary')
         .upsert(vocabRows, { onConflict: 'user_id,word' });
     } catch (err) {
@@ -321,7 +321,7 @@ export const DayDetailPage: React.FC = () => {
     setSaving(true);
 
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from('learning_progress')
         .upsert({
           user_id: user.id,
@@ -392,7 +392,7 @@ export const DayDetailPage: React.FC = () => {
       }
 
       // Update user profile
-      const { error } = await supabase
+      const { error } = await db
         .from('users')
         .update({
           current_streak: newStreak,
@@ -418,7 +418,7 @@ export const DayDetailPage: React.FC = () => {
     setSaving(true);
 
     try {
-      await supabase
+      await db
         .from('learning_progress')
         .upsert({
           user_id: user.id,
@@ -473,7 +473,7 @@ export const DayDetailPage: React.FC = () => {
         const newBestScore = isFirstAttempt ? newScore : Math.max(writingBestScore ?? newScore, newScore);
         const newInitialScore = isFirstAttempt ? newScore : writingInitialScore;
 
-        await supabase
+        await db
           .from('writing_evaluations')
           .upsert({
             user_id: user.id,
@@ -495,7 +495,7 @@ export const DayDetailPage: React.FC = () => {
         setWritingAttemptCount(newAttemptCount);
 
         // Also update progress
-        await supabase
+        await db
           .from('learning_progress')
           .upsert({
             user_id: user.id,
@@ -548,7 +548,7 @@ export const DayDetailPage: React.FC = () => {
         const newBestScore = isFirstAttempt ? newScore : Math.max(speakingBestScore ?? newScore, newScore);
         const newInitialScore = isFirstAttempt ? newScore : speakingInitialScore;
 
-        await supabase
+        await db
           .from('speaking_evaluations')
           .upsert({
             user_id: user.id,
@@ -570,7 +570,7 @@ export const DayDetailPage: React.FC = () => {
         setSpeakingAttemptCount(newAttemptCount);
 
         // Also update progress
-        await supabase
+        await db
           .from('learning_progress')
           .upsert({
             user_id: user.id,
@@ -633,7 +633,7 @@ export const DayDetailPage: React.FC = () => {
     // Save drill session to database
     if (user && day) {
       try {
-        await supabase
+        await db
           .from('pronunciation_drills')
           .insert({
             user_id: user.id,
@@ -643,7 +643,7 @@ export const DayDetailPage: React.FC = () => {
           });
 
         // Also update progress
-        await supabase
+        await db
           .from('learning_progress')
           .upsert({
             user_id: user.id,
@@ -672,7 +672,7 @@ export const DayDetailPage: React.FC = () => {
 
     try {
       // Upsert the pronunciation score
-      await supabase
+      await db
         .from('pronunciation_scores')
         .upsert({
           user_id: user.id,
@@ -700,7 +700,7 @@ export const DayDetailPage: React.FC = () => {
     // Save phoneme exercise to database
     if (user && day) {
       try {
-        await supabase
+        await db
           .from('phoneme_exercises')
           .insert({
             user_id: user.id,
@@ -713,7 +713,7 @@ export const DayDetailPage: React.FC = () => {
           });
 
         // Also update progress
-        await supabase
+        await db
           .from('learning_progress')
           .upsert({
             user_id: user.id,
@@ -745,7 +745,7 @@ export const DayDetailPage: React.FC = () => {
     // Save fluency drill to database
     if (user && day) {
       try {
-        await supabase
+        await db
           .from('writing_fluency_drills')
           .upsert({
             user_id: user.id,
@@ -762,7 +762,7 @@ export const DayDetailPage: React.FC = () => {
           });
 
         // Also update progress
-        await supabase
+        await db
           .from('learning_progress')
           .upsert({
             user_id: user.id,
@@ -794,7 +794,7 @@ export const DayDetailPage: React.FC = () => {
     // Save reasoning drill to database
     if (user && day) {
       try {
-        await supabase
+        await db
           .from('reasoning_drills')
           .upsert({
             user_id: user.id,
@@ -810,7 +810,7 @@ export const DayDetailPage: React.FC = () => {
           });
 
         // Also update progress
-        await supabase
+        await db
           .from('learning_progress')
           .upsert({
             user_id: user.id,
@@ -853,7 +853,7 @@ export const DayDetailPage: React.FC = () => {
 
     if (user && newReaction) {
       try {
-        await supabase.from('feedback').insert({
+        await db.from('feedback').insert({
           user_id: user.id,
           type: 'content',
           message: `[Day ${day.day}] ${newReaction === 'up' ? '👍' : '👎'} on "${section}"`,

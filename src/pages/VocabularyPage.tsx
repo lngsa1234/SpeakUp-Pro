@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../services/supabase';
+import { db } from '../services/db';
 import type { VocabularyItem } from '../types';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -20,7 +20,7 @@ export const VocabularyPage: React.FC = () => {
     if (!user) return;
 
     try {
-      let query = supabase
+      let query = db
         .from('vocabulary')
         .select('*')
         .eq('user_id', user.id)
@@ -46,7 +46,7 @@ export const VocabularyPage: React.FC = () => {
     newLevel: 'new' | 'learning' | 'mastered'
   ) => {
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from('vocabulary')
         .update({
           mastery_level: newLevel,

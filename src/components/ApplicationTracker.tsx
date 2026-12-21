@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../services/supabase';
+import { db } from '../services/db';
 import type { JobApplication, ApplicationStatus, ApplicationSource, ApplicationStats } from '../types';
 import './ApplicationTracker.css';
 
@@ -87,7 +87,7 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ userId }
     if (!userId) return;
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('job_applications')
         .select('*')
         .eq('user_id', userId)
@@ -193,14 +193,14 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ userId }
       };
 
       if (editingApp) {
-        const { error } = await supabase
+        const { error } = await db
           .from('job_applications')
           .update(applicationData)
           .eq('id', editingApp.id);
 
         if (error) throw error;
       } else {
-        const { error } = await supabase
+        const { error } = await db
           .from('job_applications')
           .insert(applicationData);
 
@@ -242,7 +242,7 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ userId }
     if (!confirm('Are you sure you want to delete this application?')) return;
 
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from('job_applications')
         .delete()
         .eq('id', id);
@@ -278,7 +278,7 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({ userId }
         updates.offer_at = new Date().toISOString();
       }
 
-      const { error } = await supabase
+      const { error } = await db
         .from('job_applications')
         .update(updates)
         .eq('id', app.id);

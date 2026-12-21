@@ -1,31 +1,26 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from '@neon/neon-js/supabase';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Neon Managed Better Auth + Data API (Supabase-compatible client).
+// VITE_NEON_AUTH_URL: Neon Console > Auth > Configuration (".../neondb/auth")
+// VITE_NEON_DATA_API_URL: Neon Console > Data API (".../neondb/rest/v1")
+const authUrl = import.meta.env.VITE_NEON_AUTH_URL;
+const dataApiUrl = import.meta.env.VITE_NEON_DATA_API_URL;
 
-console.log('Supabase config:', {
-  url: supabaseUrl,
-  hasKey: !!supabaseAnonKey,
-});
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  console.error('Missing Supabase environment variables!');
-  console.error('VITE_SUPABASE_URL:', supabaseUrl);
-  console.error('VITE_SUPABASE_ANON_KEY:', supabaseAnonKey ? 'Present' : 'Missing');
-  throw new Error('Missing Supabase environment variables. Please check your .env file.');
+if (!authUrl || !dataApiUrl) {
+  console.error('Missing Neon environment variables!', {
+    VITE_NEON_AUTH_URL: authUrl ? 'Present' : 'Missing',
+    VITE_NEON_DATA_API_URL: dataApiUrl ? 'Present' : 'Missing',
+  });
+  throw new Error('Missing Neon environment variables. Please check your .env file.');
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: true,
-  },
+// Single-user app with no sign-in: requests use Neon Auth's anonymous token,
+// which maps to the `anonymous` database role.
+export const db = createClient({
+  auth: { url: authUrl, allowAnonymous: true },
+  dataApi: { url: dataApiUrl },
 });
 
-console.log('Supabase client created successfully');
-
-// Database types
 export interface Database {
   public: {
     Tables: {
